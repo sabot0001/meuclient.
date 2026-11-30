@@ -19,13 +19,20 @@ jobs:
         with:
           gradle-version: 9.2.0
 
+      # Extrai o zip mais novo (meuclient-vN.zip) numa pasta limpa.
+      # Funciona tanto se o zip tem os arquivos na raiz quanto se tem uma pasta meuclient/ dentro.
       - name: Extrair zip
-        run: unzip -o "$(ls meuclient-v*.zip | sort -V | tail -n 1)"
+        run: |
+          rm -rf work && mkdir work
+          unzip -o -q "$(ls meuclient-v*.zip | sort -V | tail -n 1)" -d work
+          PROJ="$(dirname "$(find work -name build.gradle | head -n 1)")"
+          echo "Projeto em: $PROJ"
+          echo "PROJ=$PROJ" >> "$GITHUB_ENV"
 
       - name: Build
-        run: cd meuclient && gradle build --no-daemon
+        run: cd "$PROJ" && gradle build --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
           name: meuclient-jar
-          path: meuclient/build/libs/meuclient-1.0.0.jar
+          path: ${{ env.PROJ }}/build/libs/meuclient-1.0.0.jar
